@@ -61,3 +61,7 @@ To build the standalone portable archive (`dist\GanCubeGamepad.zip`):
 2. Double-click `GanCubeGamepad.exe` (approve the administrator prompt on first run to install ViGEmBus).
 3. Wake the cube by turning any face, then click **Connect cube**.
 4. Closing the app window stops the background server automatically.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
