@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Build / portable release outputs
+dist/
+public/app.js
+ViGEmBus_Setup.exe
+
+# Runtime logs
+log.txt

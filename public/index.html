@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>GAN Cube Gamepad</title>
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+:root{--bg:#f5f5f3;--panel:#fff;--line:#d9d9d4;--txt:#1c1c1a;--mut:#767670;--fill:#ecece8;--ink:#1c1c1a;--onink:#fff;--ok:#2f9e5b;--bad:#c9443b;--warn:#a86a00;--hit:#e4e4de}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--panel:#1d1d1b;--line:#33332f;--txt:#e6e6e1;--mut:#8d8d85;--fill:#262624;--ink:#e6e6e1;--onink:#161615;--ok:#4cc27d;--bad:#e5685e;--warn:#d9a03a;--hit:#33332f}}
+*{box-sizing:border-box}
+body{font:14px/1.4 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:18px;max-width:1000px}
+h1{font-size:16px;font-weight:600;margin:0 0 14px}
+h2{font-size:12px;margin:0 0 8px;color:var(--mut);font-weight:600;letter-spacing:.03em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin-bottom:10px}
+.status{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:6px}
+.dot.ok{background:var(--ok)}
+button{font:inherit;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--mut)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--ink);color:var(--onink);border-color:var(--ink);padding:9px 22px}
+button.on{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+button.sm{padding:2px 9px;font-size:12px}
+select,input[type=number],input[type=text]{font:inherit;font-size:13px;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:4px 5px;width:100%}
+.banner{border:1px solid var(--warn);color:var(--warn);border-radius:3px;padding:8px 10px;margin-bottom:10px;display:none}
+.steps{margin:0 0 14px;padding-left:20px;line-height:1.7}
+#welcome{padding:22px 26px}
+#main{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:120px 1fr 1fr 1fr;gap:4px}
+.grid>div{padding:6px 8px;background:var(--fill);border-radius:3px}
+.grid .h{background:none;color:var(--mut);font-size:12px;padding:0 2px}
+.grid .face{display:flex;align-items:center;gap:8px}
+.grid .face small{display:block;color:var(--mut);font-size:11px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid #0003;flex:none}
+.act{border:1px solid transparent}
+.act select+select{margin-top:3px;color:var(--mut);font-size:12px}
+.act.hit{border-color:var(--ink);background:var(--hit)!important}
+#last{font-size:26px;font-weight:600;min-width:60px;text-align:center}
+.pad{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.chips{display:grid;grid-template-columns:repeat(6,auto);gap:4px}
+.chip{padding:3px 8px;border-radius:3px;background:var(--fill);font-size:12px;text-align:center;color:var(--mut);min-width:42px}
+.chip.on{background:var(--ink);color:var(--onink);font-weight:600}
+.stick{position:relative;width:70px;height:70px;border-radius:50%;border:1px solid var(--line);background:var(--fill);margin-bottom:16px}
+.stick i{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--ink);left:26px;top:26px}
+.stick small{position:absolute;bottom:-17px;width:100%;text-align:center;color:var(--mut);font-size:11px}
+details summary{cursor:pointer;color:var(--txt);font-weight:600;font-size:13px}
+details[open]>summary{margin-bottom:8px}
+details+details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+details label{display:block;margin:5px 0}
+.hint{color:var(--mut);font-size:12px;margin-top:5px}
+.how{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+.pill{display:inline-block;background:var(--ink);color:var(--onink);border-radius:3px;padding:2px 8px;font-size:12px;cursor:pointer}
+.gtable{display:grid;grid-template-columns:70px 1fr 90px 80px 1fr;gap:6px;align-items:center;font-size:13px}
+.gtable .h{color:var(--mut);font-size:12px}
+.bar{height:6px;background:var(--fill);border-radius:3px;position:relative}.bar i{position:absolute;top:0;height:6px;width:3px;background:var(--ink);left:50%}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 16px}
+.sets label.r{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sets input[type=range]{flex:1}
+input[type=range]{accent-color:var(--ink)}
+#log{font:12px Consolas,monospace;height:5em;overflow:auto;background:var(--fill);padding:6px;border-radius:3px;color:var(--mut)}
+</style></head><body>
+<h1>GAN Cube Gamepad</h1>
+<div class="card status">
+  <span><i class="dot" id="d-ws"></i>App</span>
+  <span><i class="dot" id="d-drv"></i>Gamepad driver</span>
+  <span><i class="dot" id="d-cube"></i>Cube</span>
+  <span id="battery"></span>
+  <button id="test" class="sm" style="margin-left:auto">Test gamepad</button>
+</div>
+<div class="banner" id="b-drv">The virtual gamepad driver (ViGEmBus) was not found. Close this window and run GanCubeGamepad.exe again to install it.</div>
+<div class="banner" id="b-ws">Lost connection to the app. Close this window and run GanCubeGamepad.exe again.</div>
+<div class="banner" id="rcbanner">Looking for the cube… (turn it to wake it up) <button class="sm" id="rccancel">Stop</button></div>
+<div class="banner" id="pausebanner">Paused: the cube sends nothing to the game.</div>
+
+<div class="card" id="welcome">
+  <h2>CONNECT</h2>
+  <ol class="steps">
+    <li>Turn on Bluetooth on your computer.</li>
+    <li>Wake the cube by turning any face.</li>
+    <li>Click the button below and pick your cube (GAN…) from the list.</li>
+  </ol>
+  <button class="primary" id="conn">Connect cube</button>
+  <div class="hint">The MAC address is detected automatically. If that fails, you will be asked to enter it once.</div>
+</div>
+
+<div id="main">
+  <div class="card">
+    <h2>PROFILE</h2>
+    <div class="row">
+      <select id="prof" style="width:auto;min-width:180px"></select>
+      <button id="profnew" class="sm">Duplicate</button><button id="profren" class="sm">Rename</button><button id="profdel" class="sm">Delete</button>
+      <span class="hint" style="margin:0 0 0 8px">Auto-switch when this program is active:</span>
+      <input id="profexe" type="text" placeholder="game.exe" style="width:140px">
+      <button id="profbind" class="sm">Use active window: —</button>
+    </div>
+    <div class="hint">Active window: <b id="fgname">—</b>. The profile switches automatically when a program with a matching .exe comes to the foreground.</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div style="flex:1;min-width:300px">
+        <h2>CURRENTLY ON (click to release)</h2>
+        <div id="active" class="row" style="min-height:24px"></div>
+        <div class="how">
+          <span>Hold the cube: white on top, green toward you, red on the right.</span>
+          <span>Every bind is a toggle: a turn switches it on, the same turn switches it off.</span>
+        </div>
+      </div>
+      <div style="text-align:center"><div class="hint" style="margin:0">last move</div><div id="last">-</div>
+        <div class="row" style="margin-top:6px;justify-content:center"><button id="pause" class="sm">Pause</button><button id="relall" class="sm">Release all</button></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>BINDINGS</h2>
+    <div class="grid" id="sheet"></div>
+    <div class="hint">180° means two turns of the same face in a row, in either direction (R2 = R'2). Single turns on faces that have a 180° bind run after a short delay; shorten it in Settings.
+    "Toggle" switches on/off, "Pulse" is a short press.</div>
+    <div class="row" style="margin-top:8px"><button id="reset" class="sm">Restore defaults</button>
+      <button id="export" class="sm">Export settings</button><button id="import" class="sm">Import</button><input type="file" id="importfile" accept=".json" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <details><summary>Combos: a sequence of moves triggers one action</summary>
+      <div id="combos"></div>
+      <div class="row" style="margin-top:8px"><button id="comboadd" class="sm">Record combo</button><span class="hint" id="comborec" style="margin:0"></span></div>
+      <div class="hint">Click Record, make 2-5 moves, click Done. A combo fires when the moves are made in a row (at most 1.2 s between moves). The moves inside a combo also fire their normal binds, so use faces without binds, or B/B2.</div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>VIRTUAL GAMEPAD (what the game sees)</h2>
+    <div class="pad">
+      <div class="chips" id="chips"></div>
+      <div class="stick" id="sL"><i></i><small>left</small></div>
+      <div class="stick" id="sR"><i></i><small>right</small></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <details open><summary>Gyroscope: tilt the cube to move the sticks</summary>
+      <div class="row"><label style="margin:0"><input type="checkbox" id="gon"> Enabled</label>
+        <button id="grecenter" class="sm">Zero (hold cube level)</button>
+        <button id="gcal" class="sm">Axis calibration</button>
+        <span class="hint" id="gangles" style="margin:0"></span></div>
+      <div class="gtable" id="gtable" style="margin-top:8px"></div>
+      <div class="sets" style="margin-top:8px">
+        <label class="r">Deadzone <input type="range" id="gdead" min="0" max="30"> <span id="gdeadv"></span></label>
+        <label class="r">Smoothing <input type="range" id="gsmooth" min="0" max="90"> <span id="gsmoothv"></span></label>
+        <label class="r">Response curve <input type="range" id="gcurve" min="100" max="300" step="10"> <span id="gcurvev"></span></label>
+        <label class="r">Auto-zero when still <input type="range" id="gidle" min="0" max="30"> <span id="gidlev"></span></label>
+      </div>
+      <div class="hint">Yaw is turning the cube around the vertical axis, pitch is tilting it away from / toward you, roll is tilting it left/right (white on top, green facing you). If a stick goes the wrong way, tick "invert". The U2 move (default) zeroes everything.</div>
+      <div class="hint" id="gwarn" style="color:var(--warn)"></div>
+    </details>
+    <details><summary>Mouse from the right stick</summary>
+      <label><input type="checkbox" id="mon"> The right stick (camera) also moves the mouse cursor</label>
+      <div class="sets">
+        <label class="r">Speed <input type="range" id="mspeed" min="200" max="3000" step="50"> <span id="mspeedv"></span></label>
+        <label class="r">Vertical sensitivity <input type="range" id="mvert" min="30" max="200" step="5"> <span id="mvertv"></span></label>
+        <label class="r">Deadzone <input type="range" id="mdead" min="0" max="40"> <span id="mdeadv"></span></label>
+      </div>
+      <div class="hint">Works in any window while the app is running. You can also toggle it with a bind ("Toggle mouse"). Mouse buttons are available in the action list.</div>
+    </details>
+    <details><summary>Settings</summary>
+      <div class="sets">
+        <label class="r">180° detection window <input type="range" id="dblms" min="0" max="500" step="10"> <span id="dblmsv"></span></label>
+        <label class="r">Pulse length <input type="range" id="tapms" min="40" max="300" step="10"> <span id="tapmsv"></span></label>
+      </div>
+      <div class="hint">A window of 0 turns 180° moves off (and removes the delay). If 180° does not register, increase the window.</div>
+      <label><input type="checkbox" id="beep"> Beep on reset and on gyro/mouse toggle</label>
+      <label><input type="checkbox" id="autorc"> Reconnect to the cube automatically</label>
+      <div class="row"><button id="overlay" class="sm">Overlay</button><span class="hint" style="margin:0">A small always-on-top window with the current state (borderless/windowed games only).</span></div>
+    </details>
+  </div>
+
+  <div class="card row" style="justify-content:space-between">
+    <span class="hint" id="cubename" style="margin:0"></span>
+    <button id="disc" class="sm">Disconnect cube</button>
+  </div>
+</div>
+
+<div id="wiz" style="display:none;position:fixed;inset:0;background:#0008;z-index:9;align-items:center;justify-content:center">
+  <div class="card" style="max-width:440px;text-align:center;padding:20px"><h2>AXIS CALIBRATION</h2>
+    <div id="wizstep" style="font-size:15px;margin:10px 0"></div><div class="hint" id="wizhint"></div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="primary" id="wiznext" style="padding:6px 18px">Done</button><button id="wizcancel">Cancel</button></div></div>
+</div>
+<details class="card"><summary>Log</summary><div id="log"></div></details>
+<script src="app.js"></script></body></html>

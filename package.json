@@ -1,0 +1,23 @@
+{
+  "name": "gan-gamepad",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=public/app.js",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "gan-web-bluetooth": "^3.0.2",
+    "vigemclient": "^1.5.3",
+    "ws": "^8.23.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
