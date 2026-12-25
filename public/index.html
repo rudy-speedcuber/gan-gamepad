@@ -32,6 +32,7 @@ select,input[type=number],input[type=text]{font:inherit;font-size:13px;color:var
 .sw{display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid #0003;flex:none}
 .act{border:1px solid transparent}
 .act select+select{margin-top:3px;color:var(--mut);font-size:12px}
+.act input[data-k="pulse"]{margin-top:3px;font-size:12px;padding:2px 4px}
 .act.hit{border-color:var(--ink);background:var(--hit)!important}
 #last{font-size:26px;font-weight:600;min-width:60px;text-align:center}
 .pad{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
@@ -91,6 +92,12 @@ input[type=range]{accent-color:var(--ink)}
       <input id="profexe" type="text" placeholder="game.exe" style="width:140px">
       <button id="profbind" class="sm">Use active window: —</button>
     </div>
+    <div class="row" style="margin-top:8px">
+      <span class="hint" style="margin:0">Game preset:</span>
+      <select id="preset" style="width:auto;min-width:180px"></select>
+      <button id="presetnew" class="sm">New profile from preset</button>
+    </div>
+    <div class="hint" id="presethint"></div>
     <div class="hint">Active window: <b id="fgname">—</b>. The profile switches automatically when a program with a matching .exe comes to the foreground.</div>
   </div>
 
@@ -113,7 +120,7 @@ input[type=range]{accent-color:var(--ink)}
     <h2>BINDINGS</h2>
     <div class="grid" id="sheet"></div>
     <div class="hint">180° means two turns of the same face in a row, in either direction (R2 = R'2). Single turns on faces that have a 180° bind run after a short delay; shorten it in Settings.
-    "Toggle" switches on/off, "Pulse" is a short press.</div>
+    "Toggle" switches on/off, "Pulse" is a short press. The number under Pulse is its length in ms (empty = the global Pulse length in Settings); faces without a 180° bind fire instantly.</div>
     <div class="row" style="margin-top:8px"><button id="reset" class="sm">Restore defaults</button>
       <button id="export" class="sm">Export settings</button><button id="import" class="sm">Import</button><input type="file" id="importfile" accept=".json" style="display:none"></div>
   </div>

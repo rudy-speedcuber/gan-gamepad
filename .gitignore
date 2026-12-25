@@ -8,3 +8,7 @@ ViGEmBus_Setup.exe
 
 # Runtime logs
 log.txt
+
+# Local AI agent notes
+AGENTS.md
+HANDOFF.md

@@ -12,19 +12,21 @@ const defaultBinds = () => ({
   U2: 'RESET', R2: 'DR', L2: 'DL', D2: 'DD', F2: 'DU', B2: 'RELEASEALL',
 });
 const defaultData = () => ({
-  binds: defaultBinds(), types: {},       // types[move] = 'toggle' | 'pulse' (toggle by default)
+  binds: defaultBinds(), types: {}, pulse: {}, // types[move] = 'toggle' | 'pulse'; pulse[move] = ms (empty = tapms)
   gyro: { on: true, dead: 6, smooth: 30, curve: 100, idle: 8,
     axes: { yaw: { t: 'RSX', max: 45, inv: false }, pitch: { t: 'LSY', max: 30, inv: true }, roll: { t: 'RSY', max: 30, inv: false } } },
   mouse: { on: false, speed: 1200, vert: 100, dead: 10 },
   dblms: 280, tapms: 100, combos: [],
 });
 const defaultG = () => ({ beep: true, autorc: true, lastCube: null });
+const cleanPulse = p => Object.fromEntries(Object.entries(p && typeof p === 'object' ? p : {})
+  .map(([k, v]) => [k, +v]).filter(([, v]) => Number.isFinite(v) && v > 0).map(([k, v]) => [k, clamp(Math.round(v), 20, 1000)]));
 function mergeData(d = {}) {
   const def = defaultData();
   return {
-    binds: { ...def.binds, ...d.binds }, types: { ...d.types },
+    binds: { ...def.binds, ...d.binds }, types: { ...d.types }, pulse: cleanPulse(d.pulse),
     gyro: { ...def.gyro, ...d.gyro, axes: Object.fromEntries(Object.keys(def.gyro.axes).map(k => [k, { ...def.gyro.axes[k], ...(d.gyro?.axes?.[k]) }])) },
-    mouse: { ...def.mouse, ...d.mouse }, dblms: d.dblms ?? def.dblms, tapms: d.tapms ?? def.tapms,
+    mouse: { ...def.mouse, ...d.mouse }, dblms: d.dblms ?? def.dblms, tapms: clamp(Math.round(+d.tapms) || def.tapms, 20, 1000),
     combos: Array.isArray(d.combos) ? d.combos : [],
   };
 }
@@ -46,6 +48,55 @@ let PR = loadStore();
 let S = PR.profiles[PR.active].data;       // active profile data
 const G = PR.G;                            // global settings
 const save = () => localStorage.setItem('profiles5', JSON.stringify(PR));
+
+// ================= game presets =================
+// Each preset becomes a ready profile (binds, toggle/pulse types, gyro, timing, exe auto-switch).
+const presetBinds = b => Object.fromEntries(Object.keys(defaultBinds()).map(k => [k, b[k] || 'none']));
+const PRESETS = [
+  {
+    name: 'Minecraft (Java)',
+    exe: 'javaw.exe',
+    note: 'Controlify mod: left stick walks, right stick looks. R jump (A), R\' sneak toggle (R3), F mine (RT), F\' use (LT), U inventory (Y), U\' sprint toggle (L3), L/L\' hotbar, D/D\' strafe, B back/close GUI, B\' reset sticks, B twice release all.',
+    data: {
+      binds: presetBinds({
+        R: 'A', "R'": 'R3', F: 'RT', "F'": 'LT', U: 'Y', "U'": 'L3', L: 'LB', "L'": 'RB',
+        D: 'LSL', "D'": 'LSR', B: 'B', "B'": 'RESET', B2: 'RELEASEALL',
+      }),
+      types: { R: 'pulse', "R'": 'pulse', F: 'toggle', "F'": 'toggle', U: 'pulse', "U'": 'pulse', L: 'pulse', "L'": 'pulse', D: 'toggle', "D'": 'toggle', B: 'pulse', "B'": 'pulse' },
+      pulse: { R: 120, "R'": 100, U: 100, "U'": 100, L: 80, "L'": 80, B: 100 },
+      dblms: 280,
+    },
+  },
+  {
+    name: 'Roblox',
+    exe: 'RobloxPlayerBeta.exe',
+    note: 'Tilt to move (roll strafes), turn to look around. R jump, F/F\' triggers, U/U\' X/Y, L/L\' bumpers, D/D\' D-pad up/down, B menu, B\' leaderboard, B twice resets sticks/gyro.',
+    data: {
+      binds: presetBinds({
+        R: 'A', "R'": 'B', F: 'RT', "F'": 'LT', U: 'X', "U'": 'Y', L: 'LB', "L'": 'RB',
+        D: 'DU', "D'": 'DD', B: 'START', "B'": 'BACK', B2: 'RESET',
+      }),
+      types: { R: 'pulse', "R'": 'pulse', F: 'toggle', "F'": 'toggle', U: 'pulse', "U'": 'pulse', L: 'pulse', "L'": 'pulse', D: 'pulse', "D'": 'pulse', B: 'pulse', "B'": 'pulse' },
+      pulse: { R: 100, "R'": 80, U: 80, "U'": 80, L: 70, "L'": 70, D: 70, "D'": 70, B: 90, "B'": 90 },
+      gyro: { axes: { yaw: { t: 'RSX', max: 40 }, roll: { t: 'LSX', max: 30, inv: false } } },
+    },
+  },
+  {
+    name: 'Terraria',
+    exe: 'Terraria.exe',
+    note: 'Tilt left/right to walk, tilt forward/back and turn to aim the cursor. R jump (LT), R\' use (RT), F interact/grapple, U inventory, L/L\' hotbar, D smart cursor, D\' auto select, B map, B\' pause.',
+    data: {
+      binds: presetBinds({
+        R: 'LT', "R'": 'RT', F: 'B', "F'": 'A', U: 'Y', "U'": 'X', L: 'LB', "L'": 'RB',
+        D: 'R3', "D'": 'L3', B: 'BACK', "B'": 'START', B2: 'RESET',
+      }),
+      types: { R: 'pulse', "R'": 'toggle', F: 'pulse', "F'": 'pulse', U: 'pulse', "U'": 'pulse', L: 'pulse', "L'": 'pulse', D: 'pulse', "D'": 'toggle', B: 'pulse', "B'": 'pulse' },
+      pulse: { R: 180, F: 100, "F'": 100, U: 100, "U'": 100, L: 80, "L'": 80, D: 100, B: 100, "B'": 100 },
+      gyro: { axes: { yaw: { t: 'RSX', max: 35, inv: false }, pitch: { t: 'RSY', max: 30, inv: false }, roll: { t: 'LSX', max: 30, inv: false } } },
+      tapms: 150,
+    },
+  },
+];
 
 // ================= connection to the local app =================
 const ws = new WebSocket('ws://localhost:8765');
@@ -140,8 +191,8 @@ function setOn(id, on) {
   if (on) onSet.add(id); else onSet.delete(id);
   realize(id, on); renderActive();
 }
-function pulse(id) {
-  const ms = S.tapms;
+function pulse(id, ms = S.tapms) {
+  ms = clamp(Math.round(+ms || S.tapms), 20, 1000);
   if (BTN[id] || TRG[id]) {
     const kind = BTN[id] ? 'button' : 'axis', name = (BTN[id] || TRG[id])[1];
     rawSend({ t: 'tap', kind, name, ms });
@@ -169,13 +220,13 @@ function special(id) {
   else if (id === 'GYROTOGGLE') { setGyro(!S.gyro.on); beepN(1, S.gyro.on ? 880 : 330); }
   else if (id === 'PAUSE') setPaused(!paused);
 }
-function runAct(id, type, force) {
+function runAct(id, type, force, mv) {
   if (!id || id === 'none') return;
   if (SPECIAL[id]) { if (id !== 'PAUSE' && paused && !force) return; return special(id); }
   if (!isHW(id) && !STK[id]) return;
-  if (type === 'pulse') pulse(id); else setOn(id, !onSet.has(id));
+  if (type === 'pulse') pulse(id, mv ? (S.pulse?.[mv] ?? S.tapms) : S.tapms); else setOn(id, !onSet.has(id));
 }
-const runBind = mv => runAct(S.binds[mv], S.types[mv] || 'toggle');
+const runBind = mv => runAct(S.binds[mv], S.types[mv] || 'toggle', false, mv);
 function renderActive() {
   const a = $('active'); a.innerHTML = '';
   if (!onSet.size) a.innerHTML = '<span class="hint" style="margin:0">nothing held</span>';
@@ -358,7 +409,10 @@ bindRange('gsmooth', () => S.gyro.smooth, v => S.gyro.smooth = v, v => v + '%');
 bindRange('gcurve', () => S.gyro.curve, v => S.gyro.curve = v, v => (v / 100).toFixed(1));
 bindRange('gidle', () => S.gyro.idle, v => S.gyro.idle = v, v => v ? v + ' s' : 'off');
 bindRange('dblms', () => S.dblms, v => S.dblms = v, v => v ? v + ' ms' : 'off');
-bindRange('tapms', () => S.tapms, v => S.tapms = v, v => v + ' ms');
+bindRange('tapms', () => S.tapms, v => {
+  S.tapms = v;
+  document.querySelectorAll('#sheet input[data-k="pulse"]').forEach(i => { i.placeholder = v; i.title = `Pulse length, ms (empty = ${v} ms)`; });
+}, v => v + ' ms');
 
 // ================= mouse =================
 function sendMouseCfg() { rawSend({ t: 'mouse', on: S.mouse.on, sx: S.mouse.speed, sy: S.mouse.speed * S.mouse.vert / 100, dead: S.mouse.dead / 100 }); }
@@ -387,8 +441,10 @@ function optionsHtml(sel) {
 }
 const typeHtml = type => `<option value="toggle"${type === 'toggle' ? ' selected' : ''}>toggle</option><option value="pulse"${type === 'pulse' ? ' selected' : ''}>pulse</option>`;
 function cellHtml(mv) {
+  const pv = S.pulse?.[mv];
   return `<div class="act" data-m="${mv}"><select data-m="${mv}" data-k="bind">${optionsHtml(S.binds[mv] || 'none')}</select>` +
-    `<select data-m="${mv}" data-k="type">${typeHtml(S.types[mv] || 'toggle')}</select></div>`;
+    `<select data-m="${mv}" data-k="type">${typeHtml(S.types[mv] || 'toggle')}</select>` +
+    `<input type="number" data-m="${mv}" data-k="pulse" min="20" max="1000" step="10" placeholder="${S.tapms}" value="${esc(pv ?? '')}" title="Pulse length, ms (empty = ${S.tapms} ms)"></div>`;
 }
 function renderSheet() {
   let h = '<div class="h">Face</div><div class="h">Clockwise</div><div class="h">Counter-clockwise</div><div class="h">180° (either way)</div>';
@@ -399,6 +455,12 @@ function renderSheet() {
   $('sheet').querySelectorAll('select').forEach(s => s.onchange = () => {
     const mv = s.dataset.m;
     if (s.dataset.k === 'bind') S.binds[mv] = s.value; else S.types[mv] = s.value;
+    save();
+  });
+  $('sheet').querySelectorAll('input[data-k="pulse"]').forEach(inp => inp.onchange = () => {
+    const mv = inp.dataset.m, v = Math.round(+inp.value);
+    if (inp.value.trim() === '' || !Number.isFinite(v)) { delete S.pulse[mv]; inp.value = ''; }
+    else { S.pulse[mv] = clamp(v, 20, 1000); inp.value = S.pulse[mv]; }
     save();
   });
 }
@@ -463,7 +525,31 @@ function onForeground(name) {
 }
 $('profbind').onclick = () => { if (!lastFg) return; PR.profiles[PR.active].exe = lastFg; save(); renderProfiles(); };
 
-$('reset').onclick = () => { if (confirm('Restore the default bindings for this profile?')) { S.binds = defaultBinds(); S.types = {}; save(); renderSheet(); } };
+// game presets: create a ready profile (binds + types + gyro/mouse + exe auto-switch)
+$('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
+const syncPresetHint = () => { $('presethint').textContent = PRESETS[+$('preset').value]?.note || ''; };
+$('preset').onchange = syncPresetHint; syncPresetHint();
+$('presetnew').onclick = () => {
+  const p = PRESETS[+$('preset').value]; if (!p) return;
+  const data = mergeData(JSON.parse(JSON.stringify(p.data)));
+  const i = PR.profiles.findIndex(x => x.name.toLowerCase() === p.name.toLowerCase() || (p.exe && x.exe && x.exe.toLowerCase() === p.exe.toLowerCase()));
+  if (i >= 0) {
+    if (!confirm(`Replace profile "${PR.profiles[i].name}" with the "${p.name}" preset?`)) return;
+    Object.assign(PR.profiles[i], { name: p.name, exe: p.exe, data });
+    save();
+    if (i === PR.active) {
+      releaseAll(); resetSticks(); if (pending) { clearTimeout(pending.timer); pending = null; }
+      S = data; refreshAll(); sendMouseCfg();
+    }
+    else switchProfile(i);
+  } else {
+    PR.profiles.push({ name: p.name, exe: p.exe, data });
+    save(); switchProfile(PR.profiles.length - 1);
+  }
+  log('Profile from preset: ' + p.name);
+};
+
+$('reset').onclick = () => { if (confirm('Restore the default bindings for this profile?')) { S.binds = defaultBinds(); S.types = {}; S.pulse = {}; save(); renderSheet(); } };
 $('export').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(PR, null, 2)], { type: 'application/json' }));
